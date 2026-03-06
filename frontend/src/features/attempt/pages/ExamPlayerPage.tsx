@@ -76,10 +76,12 @@ export default function ExamPlayerPage() {
   const [violationCount, setViolationCount] = useState(0);
 
   
+  const isCamProtoEnabled = import.meta.env.VITE_CAM_PROTO?.toLowerCase() === "true";
+
   const {
     cameraBlocked: preCheckBlocked,
     cameraReady: preCheckReady,
-  } = useWebcamMonitor({ attemptId: undefined, enabled: !attemptId });
+  } = useWebcamMonitor({ attemptId: undefined, enabled: isCamProtoEnabled ? !attemptId : false });
 
   const { notifyResult } = useNotifications();
   const submitExamRef = useRef<() => Promise<void>>(async () => {});
@@ -160,7 +162,7 @@ export default function ExamPlayerPage() {
     setStartError(null);
 
     
-    if (preCheckBlocked) {
+    if (isCamProtoEnabled && preCheckBlocked) {
       setStartError(
         "Camera access is required to take this exam. Please allow camera access in your browser and reload the page."
       );
@@ -168,7 +170,7 @@ export default function ExamPlayerPage() {
     }
 
     
-    if (!preCheckReady) {
+    if (isCamProtoEnabled && !preCheckReady) {
       setStartError(
         "Waiting for camera access. Please allow camera access in your browser's permission dialog."
       );
@@ -319,7 +321,7 @@ export default function ExamPlayerPage() {
           </Stack>
 
           {}
-          {preCheckBlocked && (
+          {isCamProtoEnabled && preCheckBlocked && (
             <Alert severity="error" sx={{ mb: 2, textAlign: "left" }} icon={<VideocamOffIcon />}>
               <strong>Camera Required</strong>
               <br />
@@ -327,12 +329,12 @@ export default function ExamPlayerPage() {
               allow camera access in your browser settings and reload the page.
             </Alert>
           )}
-          {!preCheckBlocked && !preCheckReady && (
+          {isCamProtoEnabled && !preCheckBlocked && !preCheckReady && (
             <Alert severity="info" sx={{ mb: 2, textAlign: "left" }}>
               Waiting for camera permission… Please allow access in your browser's dialog.
             </Alert>
           )}
-          {preCheckReady && (
+          {isCamProtoEnabled && preCheckReady && (
             <Alert severity="success" sx={{ mb: 2, textAlign: "left" }}>
               ✅ Camera is ready. You can start the exam.
             </Alert>
@@ -358,7 +360,7 @@ export default function ExamPlayerPage() {
             variant="contained"
             size="large"
             onClick={startExam}
-            disabled={hasNotStarted || hasEnded || preCheckBlocked}
+            disabled={hasNotStarted || hasEnded || (isCamProtoEnabled && preCheckBlocked)}
             sx={{
               px: 5,
               py: 1.5,
@@ -384,7 +386,7 @@ export default function ExamPlayerPage() {
     <Stack spacing={3} mt={2}>
 
       {/* Live webcam monitor — floating in top-right */}
-      {!submitted && (
+      {!submitted && isCamProtoEnabled && (
         <WebcamMonitor attemptId={attemptId} enabled={true} />
       )}
 
