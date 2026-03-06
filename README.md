@@ -1,5 +1,7 @@
 # Online Exam System
 
+Note:- you can turn on or off camera protection form the env as per my system i dont have camera thats why i added this feature
+
 A secure full-stack platform for creating and attempting online exams with timer-based control, automatic grading, leaderboard ranking, and proctoring.
 
 This system is designed for:
