@@ -82,7 +82,7 @@ export const saveAnswerService = async (
     );
   }
 
-  const exam = attempt.examId as any;
+  const exam = attempt.examId as { duration: number };
 
   const now = new Date();
   const startedAt = new Date(attempt.startedAt);

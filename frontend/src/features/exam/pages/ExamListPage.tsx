@@ -151,15 +151,27 @@ export default function ExamListPage() {
 
               <Stack direction="row" spacing={1} flexShrink={0} flexWrap="wrap" justifyContent="flex-end">
                 {isAdmin && (
-                  <Button
-                    component={Link}
-                    to={`/questions/${exam._id}`}
-                    variant="outlined"
-                    size="small"
-                    sx={{ borderRadius: 2 }}
-                  >
-                    Manage Questions
-                  </Button>
+                  <>
+                    <Button
+                      component={Link}
+                      to={`/questions/${exam._id}`}
+                      variant="outlined"
+                      size="small"
+                      sx={{ borderRadius: 2 }}
+                    >
+                      Questions
+                    </Button>
+                    <Button
+                      component={Link}
+                      to={`/admin/exams/${exam._id}/attempts`}
+                      variant="outlined"
+                      color="secondary"
+                      size="small"
+                      sx={{ borderRadius: 2 }}
+                    >
+                      Attempts
+                    </Button>
+                  </>
                 )}
 
                 <Button

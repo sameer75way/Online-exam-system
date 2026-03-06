@@ -20,6 +20,7 @@ const ResultsPage = lazy(() => import("../features/result/pages/ResultsPage"));
 const ResultDetailPage = lazy(() => import("../features/result/pages/ResultDetailPage"));
 const LeaderboardPage = lazy(() => import("../features/leaderboard/pages/LeaderboardPage"));
 const AdminAnalyticsPage = lazy(() => import("../features/admin/pages/AdminAnalyticsPage"));
+const AdminExamAttemptsPage = lazy(() => import("../features/admin/pages/AdminExamAttemptsPage"));
 const EditExamPage = lazy(() => import("../features/exam/pages/EditExamPage"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 
@@ -153,6 +154,16 @@ export const router = createBrowserRouter([
           <LazyWrapper>
             <AdminRoute>
               <AdminAnalyticsPage />
+            </AdminRoute>
+          </LazyWrapper>
+        ),
+      },
+      {
+        path: "admin/exams/:examId/attempts",
+        element: (
+          <LazyWrapper>
+            <AdminRoute>
+              <AdminExamAttemptsPage />
             </AdminRoute>
           </LazyWrapper>
         ),

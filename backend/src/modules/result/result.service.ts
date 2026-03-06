@@ -23,7 +23,7 @@ export const getUserResultsService = async (userId: string) => {
     .sort({ submittedAt: -1 });
 
   return attempts.map((a) => {
-    const exam = a.examId as unknown as PopulatedExam | null;
+    const exam = a.examId as PopulatedExam | null;
     return {
       attemptId: a._id,
       examId: exam?._id ?? "deleted",
@@ -45,7 +45,7 @@ export const getResultByAttemptService = async (attemptId: string) => {
   }
 
   const answers = attempt.answers.map((a) => {
-    const q = a.questionId as unknown as PopulatedQuestion | null;
+    const q = a.questionId as PopulatedQuestion | null;
     const isCorrect = Boolean(q && a.selectedAnswer && a.selectedAnswer === q.correctAnswer);
     return {
       questionId: q?._id ?? a.questionId,
@@ -62,7 +62,7 @@ export const getResultByAttemptService = async (attemptId: string) => {
   const unanswered = answers.filter((a) => a.selectedAnswer === null).length;
   const accuracy = answers.length > 0 ? Math.round((correct / answers.length) * 100) : 0;
 
-  const exam = attempt.examId as unknown as PopulatedExam | null;
+  const exam = attempt.examId as PopulatedExam | null;
 
   return {
     attemptId: attempt._id,

@@ -21,6 +21,8 @@ import {
   useSubmitAttemptMutation,
   useGetAttemptByExamQuery,
 } from "../api/attemptApi";
+import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+
 import { useGetQuestionsByExamQuery } from "../../question/api/questionApi";
 import { useGetExamByIdQuery } from "../../exam/api/examApi";
 import { useLogViolationMutation } from "../../proctor/api/proctorApi";
@@ -33,18 +35,19 @@ import QuestionNavigator from "../components/QuestionNavigator";
 import SubmitExamModal from "../components/SubmitExamModal";
 import { Answer } from "../types/attempt.types";
 
-function extractErrorMessage(err: unknown): string {
+function extractErrorMessage(err: object | Error | FetchBaseQueryError | null): string {
   if (
     typeof err === "object" &&
     err !== null &&
     "data" in err &&
-    typeof (err as Record<string, unknown>).data === "object"
+    typeof (err as { data?: object | null }).data === "object"
   ) {
-    const data = (err as Record<string, unknown>).data as Record<string, unknown>;
-    if (typeof data.message === "string") return data.message;
+    const data = (err as { data?: { message?: string } }).data;
+    if (typeof data?.message === "string") return data.message;
   }
   return "An unexpected error occurred.";
 }
+
 
 export default function ExamPlayerPage() {
   const { examId } = useParams<{ examId: string }>();
@@ -185,9 +188,10 @@ export default function ExamPlayerPage() {
       const res = await startAttempt({ examId: examId! }).unwrap();
       setAttemptId(res.attempt._id);
     } catch (err) {
-      setStartError(extractErrorMessage(err) ?? "Failed to start exam. Please try again.");
+      setStartError(extractErrorMessage(err as Error) ?? "Failed to start exam. Please try again.");
     }
   };
+
 
   const answerQuestion = async (questionId: string, answer: string) => {
     if (!attemptId) return;
@@ -370,7 +374,6 @@ export default function ExamPlayerPage() {
     );
   }
 
-  // ─── Active exam screen ───────────────────────────────────────────────────
   const q = questions[current];
   const answeredCount = Object.keys(answers).length;
   const progress = questions.length > 0 ? (answeredCount / questions.length) * 100 : 0;

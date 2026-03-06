@@ -1,17 +1,38 @@
 import mongoose, { Schema } from "mongoose";
 
 interface IAnswer {
-  questionId: mongoose.Types.ObjectId;
+  questionId: mongoose.Types.ObjectId | {
+    _id: string | mongoose.Types.ObjectId;
+    question: string;
+    correctAnswer: string;
+    marks: number;
+    options?: string[];
+    type?: string;
+  };
 
   selectedAnswer?: string;
 
   markedForReview: boolean;
 }
 
-interface IAttempt {
-  examId: mongoose.Types.ObjectId;
+interface IAttemptUser {
+  _id: mongoose.Types.ObjectId | string;
+  name: string;
+  email: string;
+}
 
-  userId: mongoose.Types.ObjectId;
+interface IAttemptExam {
+  _id: mongoose.Types.ObjectId | string;
+  title: string;
+  totalMarks: number;
+  duration: number;
+}
+
+export interface IAttempt {
+  _id: mongoose.Types.ObjectId;
+  examId: mongoose.Types.ObjectId | IAttemptExam;
+
+  userId: mongoose.Types.ObjectId | IAttemptUser;
 
   answers: IAnswer[];
 

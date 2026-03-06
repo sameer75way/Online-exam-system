@@ -27,10 +27,11 @@
   
   
   app.use((req, _res, next) => {
-    if (req.body) req.body = mongoSanitize.sanitize(req.body as Record<string, unknown>);
-    if (req.params) req.params = mongoSanitize.sanitize(req.params as Record<string, unknown>) as Record<string, string>;
+    if (req.body) req.body = mongoSanitize.sanitize(req.body as Record<string, string | number | boolean | object | null | undefined>);
+    if (req.params) req.params = mongoSanitize.sanitize(req.params as Record<string, string | number | boolean | object | null | undefined>) as Record<string, string>;
     next();
   });
+
 
   app.use(loggerMiddleware);
 

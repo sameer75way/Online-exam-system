@@ -22,9 +22,13 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+type JSONValue = string | number | boolean | null | JSONObject | JSONArray;
+interface JSONObject { [k: string]: JSONValue; }
+type JSONArray = Array<JSONValue>;
+
 const baseQueryWithReauth: BaseQueryFn<
   string | FetchArgs,
-  unknown,
+  JSONValue,
   FetchBaseQueryError
 > = async (args, api, extraOptions) => {
   let result = await rawBaseQuery(args, api, extraOptions);
@@ -57,18 +61,28 @@ const baseQueryWithReauth: BaseQueryFn<
     }
   }
 
+  if (result.error) {
+    return {
+      error: result.error,
+      meta: result.meta,
+    };
+  }
+
   if (
     result.data &&
     typeof result.data === "object" &&
     "data" in result.data
   ) {
     return {
-      ...result,
-      data: (result.data as { data: Record<string, string | number | boolean | null> }).data,
+      meta: result.meta,
+      data: (result.data as { data: JSONValue }).data,
     };
   }
 
-  return result;
+  return {
+    meta: result.meta,
+    data: result.data as JSONValue,
+  };
 };
 
 export const baseApi = createApi({

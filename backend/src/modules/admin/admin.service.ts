@@ -47,8 +47,8 @@ export const getAdminAnalyticsService = async () => {
   } | null = null;
 
   if (topAttempt) {
-    const user = topAttempt.userId as unknown as PopulatedUser;
-    const exam = topAttempt.examId as unknown as PopulatedExam;
+    const user = topAttempt.userId as PopulatedUser;
+    const exam = topAttempt.examId as PopulatedExam;
 
     topPerformer = {
       name: user.name,
@@ -64,4 +64,40 @@ export const getAdminAnalyticsService = async () => {
     averageScore: Math.round(averageScore),
     topPerformer,
   };
+};
+
+import ProctorLogModel from "../../database/models/proctorLog.model";
+
+export const getExamAttemptsAdminService = async (examId: string) => {
+  const attempts = await Attempt.find({ examId })
+    .populate("userId", "name email")
+    .sort({ submittedAt: -1, startedAt: -1 });
+
+  const attemptIds = attempts.map((a) => a._id);
+  const proctorLogs = await ProctorLogModel.find({ attemptId: { $in: attemptIds } });
+
+  const logsByAttemptId = proctorLogs.reduce((acc, log) => {
+    const aid = log.attemptId.toString();
+    if (!acc[aid]) acc[aid] = [];
+    acc[aid].push(log);
+    return acc;
+  }, {} as Record<string, typeof proctorLogs>);
+
+  return attempts.map((a) => {
+    const user = a.userId as PopulatedUser & { email: string };
+    const logs = logsByAttemptId[a._id.toString()] || [];
+    return {
+      attemptId: a._id,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+      },
+      score: a.score,
+      startedAt: a.startedAt,
+      submittedAt: a.submittedAt,
+      violations: logs.length,
+      proctorLogs: logs,
+    };
+  });
 };

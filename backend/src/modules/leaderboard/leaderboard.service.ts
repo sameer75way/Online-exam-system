@@ -10,9 +10,10 @@ export const getLeaderboardService = async (examId: string) => {
     .limit(50);
 
   const leaderboard = attempts.map((a, index) => {
-    const user = a.userId as unknown as {
+    const user = a.userId as {
       _id: string;
       name: string;
+      email: string;
     };
 
     return {

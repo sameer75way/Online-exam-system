@@ -49,6 +49,9 @@ export const getExamByIdService = async (examId: string) => {
   return exam;
 };
 
+import ProctorLogModel from "../../database/models/proctorLog.model";
+import Attempt from "../../database/models/attempt.model";
+
 export const deleteExamService = async (examId: string) => {
   const exam = await Exam.findByIdAndDelete(examId);
 
@@ -56,8 +59,19 @@ export const deleteExamService = async (examId: string) => {
     throw new ApiError(404, "Exam not found");
   }
 
+  const attempts = await Attempt.find({ examId });
+  const attemptIds = attempts.map(a => a._id);
+
+  if (attemptIds.length > 0) {
+    await ProctorLogModel.deleteMany({ attemptId: { $in: attemptIds } });
+  }
+
+  await Attempt.deleteMany({ examId });
+  await Question.deleteMany({ examId });
+
   return true;
 };
+
 
 export const updateExamService = async (
   examId: string,
