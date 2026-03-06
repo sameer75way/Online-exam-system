@@ -4,11 +4,7 @@ import { LeaderboardEntry } from "../types/leaderboard.types";
 export type { LeaderboardEntry };
 
 export interface LeaderboardResponse {
-  success: boolean;
-  message: string;
-  data: {
-    leaderboard: LeaderboardEntry[];
-  };
+  leaderboard: LeaderboardEntry[];
 }
 
 export const leaderboardApi = baseApi.injectEndpoints({

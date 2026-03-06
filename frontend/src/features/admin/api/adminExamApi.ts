@@ -21,11 +21,7 @@ export interface ExamAttemptDetail {
 }
 
 export interface ExamAttemptsResponse {
-  success: boolean;
-  message: string;
-  data: {
-    attempts: ExamAttemptDetail[];
-  };
+  attempts: ExamAttemptDetail[];
 }
 
 export const adminExamApi = baseApi.injectEndpoints({

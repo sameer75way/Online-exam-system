@@ -24,7 +24,7 @@ export default function LeaderboardPage() {
     );
   }
 
-  const leaderboard = data?.data.leaderboard ?? [];
+  const leaderboard = data?.leaderboard ?? [];
 
   return (
     <Stack spacing={3} mt={4}>

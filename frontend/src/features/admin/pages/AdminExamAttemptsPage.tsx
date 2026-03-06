@@ -26,7 +26,7 @@ export default function AdminExamAttemptsPage() {
     );
   }
 
-  const attempts = data?.data?.attempts ?? [];
+  const attempts = data?.attempts ?? [];
 
   return (
     <Stack spacing={4}>

@@ -8,7 +8,7 @@ export default function LeaderboardPage() {
 
   const { data } = useGetLeaderboardQuery(examId!);
 
-  const leaderboard = data?.data.leaderboard ?? [];
+  const leaderboard = data?.leaderboard ?? [];
 
   return (
     <Stack spacing={3}>

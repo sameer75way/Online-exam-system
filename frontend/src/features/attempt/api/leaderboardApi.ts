@@ -9,11 +9,9 @@ export interface LeaderboardEntry {
 }
 
 export interface LeaderboardResponse {
-  message: string;
-  data: {
-    leaderboard: LeaderboardEntry[];
-  };
+  leaderboard: LeaderboardEntry[];
 }
+
 
 export const leaderboardApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
