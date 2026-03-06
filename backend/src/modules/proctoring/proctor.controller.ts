@@ -4,7 +4,7 @@ import { asyncHandler } from "../../utils/asyncHandler";
 import { ApiResponse } from "../../utils/apiResponse";
 import { ApiError } from "../../utils/apiError";
 
-import { logViolationService } from "./proctor.service";
+import { logViolationService, saveSnapshotService } from "./proctor.service";
 
 export const logViolationController = asyncHandler(
   async (req: Request, res: Response) => {
@@ -12,12 +12,13 @@ export const logViolationController = asyncHandler(
       throw new ApiError(401, "Unauthorized");
     }
 
-    const { attemptId, type } = req.body;
+    const { attemptId, type, snapshotUrl } = req.body;
 
     const result = await logViolationService(
       req.authUser.userId,
       attemptId,
-      type
+      type,
+      snapshotUrl
     );
 
     res.json(
@@ -26,5 +27,27 @@ export const logViolationController = asyncHandler(
         terminateExam: result.terminateExam,
       })
     );
+  }
+);
+
+export const saveSnapshotController = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.authUser) {
+      throw new ApiError(401, "Unauthorized");
+    }
+
+    const { attemptId, snapshotUrl } = req.body;
+
+    if (!snapshotUrl) {
+      throw new ApiError(400, "snapshotUrl is required");
+    }
+
+    const result = await saveSnapshotService(
+      req.authUser.userId,
+      attemptId,
+      snapshotUrl
+    );
+
+    res.json(new ApiResponse("Snapshot saved", result));
   }
 );

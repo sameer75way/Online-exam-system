@@ -6,7 +6,7 @@ export default defineConfig({
     supportFile: false,
     video: false,
     screenshotOnRunFailure: false,
-    setupNodeEvents(on, config) {
+    setupNodeEvents() {
       // implement node event listeners here
     },
   },

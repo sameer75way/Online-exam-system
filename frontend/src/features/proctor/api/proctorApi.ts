@@ -4,7 +4,7 @@ export const proctorApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     logViolation: builder.mutation<
       { violations: number; terminateExam: boolean },
-      { attemptId: string; type: string }
+      { attemptId: string; type: string; snapshotUrl?: string }
     >({
       query: (data) => ({
         url: "/proctor/violation",
@@ -12,7 +12,18 @@ export const proctorApi = baseApi.injectEndpoints({
         body: data,
       }),
     }),
+
+    uploadSnapshot: builder.mutation<
+      { saved: boolean },
+      { attemptId: string; snapshotUrl: string }
+    >({
+      query: (data) => ({
+        url: "/proctor/snapshot",
+        method: "POST",
+        body: data,
+      }),
+    }),
   }),
 });
 
-export const { useLogViolationMutation } = proctorApi;
+export const { useLogViolationMutation, useUploadSnapshotMutation } = proctorApi;

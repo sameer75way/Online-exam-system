@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Chip } from "@mui/material";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 
@@ -9,24 +9,24 @@ interface TimerProps {
 }
 
 export default function Timer({ duration, startedAt, onExpire }: TimerProps) {
-  const calculateRemaining = () => {
+  const calculateRemaining = useCallback(() => {
     if (!startedAt) return duration * 60;
-
     const start = new Date(startedAt).getTime();
     const now = Date.now();
-
     const elapsed = Math.floor((now - start) / 1000);
-
     const total = duration * 60;
-
     return Math.max(total - elapsed, 0);
-  };
+  }, [duration, startedAt]);
 
   const [timeLeft, setTimeLeft] = useState(calculateRemaining);
+  const [prevStartedAt, setPrevStartedAt] = useState(startedAt);
+  const [prevDuration, setPrevDuration] = useState(duration);
 
-  useEffect(() => {
+  if (startedAt !== prevStartedAt || duration !== prevDuration) {
+    setPrevStartedAt(startedAt);
+    setPrevDuration(duration);
     setTimeLeft(calculateRemaining());
-  }, [duration, startedAt]);
+  }
 
   useEffect(() => {
     if (timeLeft <= 0) {
@@ -35,7 +35,7 @@ export default function Timer({ duration, startedAt, onExpire }: TimerProps) {
     }
 
     const interval = setInterval(() => {
-      setTimeLeft((t) => {
+      setTimeLeft((t: number) => {
         if (t <= 1) {
           clearInterval(interval);
           onExpire?.();

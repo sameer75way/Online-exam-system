@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import { ApiError } from "../../utils/apiError";
 import Exam from "../../database/models/exam.model";
 
-
 export const startAttemptService = async (
   examId: string,
   userId: string

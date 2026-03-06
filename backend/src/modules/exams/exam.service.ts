@@ -49,8 +49,6 @@ export const getExamByIdService = async (examId: string) => {
   return exam;
 };
 
-
-
 export const deleteExamService = async (examId: string) => {
   const exam = await Exam.findByIdAndDelete(examId);
 

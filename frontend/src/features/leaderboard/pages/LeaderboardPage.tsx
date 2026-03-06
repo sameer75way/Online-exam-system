@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { useGetLeaderboardQuery } from "../api/leaderboardApi";
+import { useGetLeaderboardQuery, LeaderboardEntry } from "../api/leaderboardApi";
 import { useAppSelector } from "../../../app/hooks";
 
 import {
@@ -24,13 +24,13 @@ export default function LeaderboardPage() {
     );
   }
 
-  const leaderboard = data?.leaderboard ?? [];
+  const leaderboard = data?.data.leaderboard ?? [];
 
   return (
     <Stack spacing={3} mt={4}>
       <Typography variant="h4">Leaderboard</Typography>
 
-      {leaderboard.map((entry) => (
+      {leaderboard.map((entry: LeaderboardEntry) => (
         <Paper
           key={entry.userId}
           sx={{

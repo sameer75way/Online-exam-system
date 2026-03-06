@@ -12,13 +12,11 @@ import { attemptIdParamSchema } from "./result.validation";
 
 const router = Router();
 
-
 router.get(
   "/me",
   authMiddleware,
   getMyResultsController
 );
-
 
 router.get(
   "/:attemptId",

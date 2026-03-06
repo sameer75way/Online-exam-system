@@ -11,6 +11,7 @@ import {
   Alert,
   Divider,
 } from "@mui/material";
+import VideocamOffIcon from "@mui/icons-material/VideocamOff";
 import toast from "react-hot-toast";
 import { useParams, useNavigate } from "react-router-dom";
 
@@ -23,11 +24,27 @@ import {
 import { useGetQuestionsByExamQuery } from "../../question/api/questionApi";
 import { useGetExamByIdQuery } from "../../exam/api/examApi";
 import { useLogViolationMutation } from "../../proctor/api/proctorApi";
+import WebcamMonitor from "../../proctor/components/WebcamMonitor";
+import { useWebcamMonitor } from "../../proctor/hooks/useWebcamMonitor";
+import { useNotifications } from "../../notifications/NotificationContext";
 
 import Timer from "../components/Timer";
 import QuestionNavigator from "../components/QuestionNavigator";
 import SubmitExamModal from "../components/SubmitExamModal";
 import { Answer } from "../types/attempt.types";
+
+function extractErrorMessage(err: unknown): string {
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "data" in err &&
+    typeof (err as Record<string, unknown>).data === "object"
+  ) {
+    const data = (err as Record<string, unknown>).data as Record<string, unknown>;
+    if (typeof data.message === "string") return data.message;
+  }
+  return "An unexpected error occurred.";
+}
 
 export default function ExamPlayerPage() {
   const { examId } = useParams<{ examId: string }>();
@@ -55,95 +72,120 @@ export default function ExamPlayerPage() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [violationCount, setViolationCount] = useState(0);
 
+  
+  const {
+    cameraBlocked: preCheckBlocked,
+    cameraReady: preCheckReady,
+  } = useWebcamMonitor({ attemptId: undefined, enabled: !attemptId });
+
+  const { notifyResult } = useNotifications();
   const submitExamRef = useRef<() => Promise<void>>(async () => {});
 
-  useEffect(() => {
-    if (attemptData?.attempt) {
-      const a = attemptData.attempt;
-      setAttemptId(a._id);
+  
+  const [lastSyncedAttemptId, setLastSyncedAttemptId] = useState<string | undefined>();
+  
+  if (attemptData?.attempt && attemptData.attempt._id !== lastSyncedAttemptId) {
+    const a = attemptData.attempt;
+    setLastSyncedAttemptId(a._id);
+    setAttemptId(a._id);
 
-      const restored: Record<string, string> = {};
-      a.answers.forEach((ans: Answer) => {
-        if (ans.selectedAnswer) {
-          const qId = typeof ans.questionId === "string" ? ans.questionId : ans.questionId._id;
-          restored[qId] = ans.selectedAnswer;
-        }
-      });
-      setAnswers(restored);
-    }
-  }, [attemptData]);
+    const restored: Record<string, string> = {};
+    a.answers.forEach((ans: Answer) => {
+      if (ans.selectedAnswer) {
+        const qId =
+          typeof ans.questionId === "string" ? ans.questionId : ans.questionId._id;
+        restored[qId] = ans.selectedAnswer;
+      }
+    });
+    setAnswers(restored);
+  }
 
+  
   useEffect(() => {
     if (!attemptId) return;
 
     const handleVisibility = async () => {
+      
       if (!document.hidden) return;
-      try {
-        const result = await logViolation({ attemptId, type: "TAB_SWITCH" }).unwrap();
-        setViolationCount(result.violations);
-        toast.error(`Tab switch detected! Violation ${result.violations}/5`);
-        if (result.terminateExam) {
-          toast.error("Too many violations — exam will be submitted.");
-          await submitExamRef.current();
-        }
-      } catch {
-        toast.error("Tab switching is not allowed during the exam.");
-      }
+
+      toast.error("🚫 Tab switch detected — auto-submitting exam!");
+      await submitExamRef.current();
     };
 
     const handlePopState = async () => {
-      toast.error("Navigation not allowed during exam — logging violation.");
-      try {
-        const result = await logViolation({ attemptId, type: "TAB_SWITCH" }).unwrap();
-        setViolationCount(result.violations);
-        if (result.terminateExam) {
-          toast.error("Too many violations — exam will be submitted.");
-          await submitExamRef.current();
-        } else {
-          window.history.pushState(null, "", window.location.href);
-        }
-      } catch {
-        await submitExamRef.current();
-      }
+      toast.error("🚫 Navigation detected — auto-submitting exam!");
+      await submitExamRef.current();
     };
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
-      e.returnValue = "Leaving this page will auto-submit your exam. Are you sure?";
+      e.returnValue = "Leaving will auto-submit your exam. Are you sure?";
+    };
+
+    const handleFullscreenChange = async () => {
+      if (document.fullscreenElement) return; 
+      toast.error("⚠️ Fullscreen exited — logging violation.");
+      try {
+        const result = await logViolation({ attemptId, type: "SCREEN_EXIT" }).unwrap();
+        setViolationCount(result.violations);
+        if (result.terminateExam) {
+          toast.error("Too many violations — exam will be auto-submitted.");
+          await submitExamRef.current();
+        } else {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
     };
 
     window.history.pushState(null, "", window.location.href);
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("popstate", handlePopState);
     window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
   }, [attemptId, logViolation]);
 
   const startExam = async () => {
+    setStartError(null);
+
+    
+    if (preCheckBlocked) {
+      setStartError(
+        "Camera access is required to take this exam. Please allow camera access in your browser and reload the page."
+      );
+      return;
+    }
+
+    
+    if (!preCheckReady) {
+      setStartError(
+        "Waiting for camera access. Please allow camera access in your browser's permission dialog."
+      );
+      return;
+    }
+
     try {
-      setStartError(null);
       if (attemptData?.attempt) {
         setAttemptId(attemptData.attempt._id);
         return;
       }
       try {
         await document.documentElement.requestFullscreen();
-      } catch {
-        
+      } catch (e) {
+        console.error("Fullscreen request failed", e);
       }
       const res = await startAttempt({ examId: examId! }).unwrap();
       setAttemptId(res.attempt._id);
     } catch (err) {
-      const msg =
-        err && typeof err === "object" && "data" in err
-          ? (err as { data?: { message?: string } }).data?.message
-          : undefined;
-      setStartError(msg ?? "Failed to start exam. Please try again.");
+      setStartError(extractErrorMessage(err) ?? "Failed to start exam. Please try again.");
     }
   };
 
@@ -177,13 +219,16 @@ export default function ExamPlayerPage() {
         await document.exitFullscreen();
       }
       toast.success("Exam submitted successfully!");
+      notifyResult(exam?.title ?? "Exam", result.score, exam?.totalMarks ?? 0);
     } catch {
       toast.error("Failed to submit exam. Please try again.");
       setSubmitted(false);
     }
-  }, [attemptId, submitted, submitAttempt]);
+  }, [attemptId, submitted, submitAttempt, notifyResult, exam]);
 
-  submitExamRef.current = submitExam;
+  useEffect(() => {
+    submitExamRef.current = submitExam;
+  }, [submitExam]);
 
   const goToPrev = () => setCurrent((c) => Math.max(0, c - 1));
   const goToNext = () => setCurrent((c) => Math.min(questions.length - 1, c + 1));
@@ -191,7 +236,7 @@ export default function ExamPlayerPage() {
   const now = new Date();
   const startTime = exam?.startTime ? new Date(exam.startTime) : null;
   const endTime = exam?.endTime ? new Date(exam.endTime) : null;
-  
+
   const hasNotStarted = Boolean(startTime && now < startTime);
   const hasEnded = Boolean(endTime && now > endTime);
 
@@ -205,6 +250,7 @@ export default function ExamPlayerPage() {
     );
   }
 
+  
   if (score !== null) {
     return (
       <Stack spacing={3} alignItems="center" mt={8}>
@@ -240,6 +286,7 @@ export default function ExamPlayerPage() {
     );
   }
 
+  
   if (!attemptId) {
     return (
       <Stack spacing={4} alignItems="center" mt={8}>
@@ -247,7 +294,7 @@ export default function ExamPlayerPage() {
           sx={{
             p: 5,
             borderRadius: 3,
-            maxWidth: 500,
+            maxWidth: 520,
             width: "100%",
             textAlign: "center",
             boxShadow: 4,
@@ -266,6 +313,27 @@ export default function ExamPlayerPage() {
             <Chip label={`${exam?.totalMarks ?? "?"} marks`} color="secondary" variant="outlined" />
             <Chip label={`${questions.length} questions`} variant="outlined" />
           </Stack>
+
+          {}
+          {preCheckBlocked && (
+            <Alert severity="error" sx={{ mb: 2, textAlign: "left" }} icon={<VideocamOffIcon />}>
+              <strong>Camera Required</strong>
+              <br />
+              Camera access was denied. You cannot start this exam without camera access. Please
+              allow camera access in your browser settings and reload the page.
+            </Alert>
+          )}
+          {!preCheckBlocked && !preCheckReady && (
+            <Alert severity="info" sx={{ mb: 2, textAlign: "left" }}>
+              Waiting for camera permission… Please allow access in your browser's dialog.
+            </Alert>
+          )}
+          {preCheckReady && (
+            <Alert severity="success" sx={{ mb: 2, textAlign: "left" }}>
+              ✅ Camera is ready. You can start the exam.
+            </Alert>
+          )}
+
           {startError && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {startError}
@@ -273,7 +341,7 @@ export default function ExamPlayerPage() {
           )}
           {hasNotStarted && startTime && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              This exam is scheduled to start on {startTime.toLocaleString()}. You cannot start it early.
+              This exam starts on {startTime.toLocaleString()}. You cannot start it early.
             </Alert>
           )}
           {hasEnded && endTime && (
@@ -281,11 +349,12 @@ export default function ExamPlayerPage() {
               This exam concluded on {endTime.toLocaleString()}. It is no longer accessible.
             </Alert>
           )}
+
           <Button
             variant="contained"
             size="large"
             onClick={startExam}
-            disabled={hasNotStarted || hasEnded}
+            disabled={hasNotStarted || hasEnded || preCheckBlocked}
             sx={{
               px: 5,
               py: 1.5,
@@ -301,21 +370,27 @@ export default function ExamPlayerPage() {
     );
   }
 
+  // ─── Active exam screen ───────────────────────────────────────────────────
   const q = questions[current];
   const answeredCount = Object.keys(answers).length;
   const progress = questions.length > 0 ? (answeredCount / questions.length) * 100 : 0;
   const isTrueFalse = q?.type === "TRUE_FALSE";
-  const options = isTrueFalse ? ["True", "False"] : q?.options ?? [];
+  const options = isTrueFalse ? ["True", "False"] : (q?.options ?? []);
 
   return (
     <Stack spacing={3} mt={2}>
 
+      {/* Live webcam monitor — floating in top-right */}
+      {!submitted && (
+        <WebcamMonitor attemptId={attemptId} enabled={true} />
+      )}
+
       {violationCount > 0 && (
-        <Alert
-          severity={violationCount >= 3 ? "error" : "warning"}
-          sx={{ fontWeight: 600 }}
-        >
-          ⚠️ Violation {violationCount}/5 — {violationCount >= 3 ? "One more violation will auto-submit your exam!" : "Tab switching and navigation are not allowed."}
+        <Alert severity={violationCount >= 3 ? "error" : "warning"} sx={{ fontWeight: 600 }}>
+          ⚠️ Violation {violationCount}/5 —{" "}
+          {violationCount >= 3
+            ? "One more violation will auto-submit your exam!"
+            : "Tab switching and navigation are strictly not allowed."}
         </Alert>
       )}
 
@@ -350,7 +425,9 @@ export default function ExamPlayerPage() {
         <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 2 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
             <Typography variant="body2" color="text.secondary">
-              Question {current + 1} · {q.type === "TRUE_FALSE" ? "True / False" : "MCQ"} · {q.marks} mark{q.marks !== 1 ? "s" : ""}
+              Question {current + 1} ·{" "}
+              {q.type === "TRUE_FALSE" ? "True / False" : "MCQ"} · {q.marks}{" "}
+              mark{q.marks !== 1 ? "s" : ""}
             </Typography>
             {review[q._id] && (
               <Chip label="Marked for Review" color="warning" size="small" />
@@ -402,7 +479,9 @@ export default function ExamPlayerPage() {
                     }}
                   >
                     {isSelected && (
-                      <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "primary.main" }} />
+                      <Box
+                        sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "primary.main" }}
+                      />
                     )}
                   </Box>
                   <Typography fontWeight={isSelected ? 600 : 400}>{opt}</Typography>

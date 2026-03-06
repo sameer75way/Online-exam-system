@@ -1,10 +1,11 @@
 import { createBrowserRouter } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { lazy } from "react";
 
 import MainLayout from "../layouts/MainLayout";
 import ProtectedRoute from "../components/common/ProtectedRoute";
 import AdminRoute from "../components/common/AdminRoute";
 import PublicRoute from "../components/common/PublicRoute";
+import LazyWrapper from "../components/common/LazyWrapper";
 
 const LoginPage = lazy(() => import("../pages/LoginPage"));
 const RegisterPage = lazy(() => import("../features/auth/pages/RegisterPage"));
@@ -22,13 +23,6 @@ const AdminAnalyticsPage = lazy(() => import("../features/admin/pages/AdminAnaly
 const EditExamPage = lazy(() => import("../features/exam/pages/EditExamPage"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 
-function LazyWrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<div style={{ display: "flex", justifyContent: "center", marginTop: 80 }}>Loading...</div>}>
-      {children}
-    </Suspense>
-  );
-}
 
 export const router = createBrowserRouter([
   {

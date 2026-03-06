@@ -3,8 +3,8 @@ import { Router } from "express";
 import { authMiddleware } from "../../middleware/auth.middleware";
 import { validate } from "../../middleware/validate.middleware";
 
-import { logViolationController } from "./proctor.controller";
-import { logViolationSchema } from "./proctor.validation";
+import { logViolationController, saveSnapshotController } from "./proctor.controller";
+import { logViolationSchema, saveSnapshotSchema } from "./proctor.validation";
 
 const router = Router();
 
@@ -13,6 +13,13 @@ router.post(
   authMiddleware,
   validate(logViolationSchema),
   logViolationController
+);
+
+router.post(
+  "/snapshot",
+  authMiddleware,
+  validate(saveSnapshotSchema),
+  saveSnapshotController
 );
 
 export default router;

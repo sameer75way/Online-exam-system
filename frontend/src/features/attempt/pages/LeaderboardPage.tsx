@@ -8,15 +8,15 @@ export default function LeaderboardPage() {
 
   const { data } = useGetLeaderboardQuery(examId!);
 
-  const leaderboard = data?.leaderboard ?? [];
+  const leaderboard = data?.data.leaderboard ?? [];
 
   return (
     <Stack spacing={3}>
       <Typography variant="h4">Leaderboard</Typography>
 
-      {leaderboard.map((item: { userId: { name: string }; score: number }, index: number) => (
+      {leaderboard.map((item, index) => (
         <Paper key={index} sx={{ p: 2 }}>
-          {index + 1}. {item.userId.name} — Score: {item.score}
+          {index + 1}. {item.name} — Score: {item.score}
         </Paper>
       ))}
     </Stack>

@@ -5,7 +5,8 @@ import { ApiError } from "../../utils/apiError";
 export const logViolationService = async (
   userId: string,
   attemptId: string,
-  type: string
+  type: string,
+  snapshotUrl?: string
 ) => {
   const attempt = await Attempt.findById(attemptId);
 
@@ -17,10 +18,13 @@ export const logViolationService = async (
     attemptId,
     userId,
     type,
+    ...(snapshotUrl ? { snapshotUrl } : {}),
   });
 
+  
   const violations = await ProctorLog.countDocuments({
     attemptId,
+    type: { $in: ["TAB_SWITCH", "WEBCAM_MISSING", "SCREEN_EXIT"] },
   });
 
   const terminateExam = violations >= 5;
@@ -30,4 +34,25 @@ export const logViolationService = async (
     violations,
     terminateExam,
   };
+};
+
+export const saveSnapshotService = async (
+  userId: string,
+  attemptId: string,
+  snapshotUrl: string
+) => {
+  const attempt = await Attempt.findById(attemptId);
+
+  if (!attempt) {
+    throw new ApiError(404, "Attempt not found");
+  }
+
+  await ProctorLog.create({
+    attemptId,
+    userId,
+    type: "SNAPSHOT",
+    snapshotUrl,
+  });
+
+  return { saved: true };
 };

@@ -16,7 +16,6 @@ import { generateOTP } from "../../utils/otp";
 import { generateResetToken } from "../../utils/resetToken";
 import { sendMail } from "../../services/mail.service";
 
-
 export const registerService = async (
   data: RegisterInput
 ): Promise<IUserDocument> => {
@@ -36,7 +35,6 @@ export const registerService = async (
 
   return user;
 };
-
 
 export const loginService = async (data: LoginInput): Promise<{
   user: IUserDocument;
@@ -69,7 +67,6 @@ export const loginService = async (data: LoginInput): Promise<{
     refreshToken,
   };
 };
-
 
 export const getCurrentUserService = async (
   userId: string

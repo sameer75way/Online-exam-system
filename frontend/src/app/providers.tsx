@@ -4,6 +4,7 @@ import { store } from "./store";
 import { ThemeProvider } from "@mui/material";
 import { theme } from "../theme/theme";
 import { Toaster } from "react-hot-toast";
+import NotificationProvider from "../features/notifications/NotificationProvider";
 
 interface Props {
   children: ReactNode;
@@ -13,7 +14,9 @@ export default function AppProviders({ children }: Props) {
   return (
     <Provider store={store}>
       <ThemeProvider theme={theme}>
-        {children}
+        <NotificationProvider>
+          {children}
+        </NotificationProvider>
         <Toaster
           position="top-right"
           toastOptions={{

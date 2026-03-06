@@ -4,8 +4,9 @@ interface ProctorLog {
   attemptId: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
 
-  type: "TAB_SWITCH" | "WEBCAM_MISSING" | "SCREEN_EXIT";
+  type: "TAB_SWITCH" | "WEBCAM_MISSING" | "SCREEN_EXIT" | "SNAPSHOT";
 
+  snapshotUrl?: string;
   createdAt: Date;
 }
 
@@ -25,8 +26,12 @@ const proctorLogSchema = new Schema<ProctorLog>(
 
     type: {
       type: String,
-      enum: ["TAB_SWITCH", "WEBCAM_MISSING", "SCREEN_EXIT"],
+      enum: ["TAB_SWITCH", "WEBCAM_MISSING", "SCREEN_EXIT", "SNAPSHOT"],
       required: true,
+    },
+
+    snapshotUrl: {
+      type: String,
     },
   },
   {

@@ -14,7 +14,6 @@ export const createExamSchema = z.object({
   endTime: z.string().min(1),
 });
 
-
 export const updateExamSchema = z.object({
   title: z.string().min(2).optional(),
   description: z.string().optional(),
