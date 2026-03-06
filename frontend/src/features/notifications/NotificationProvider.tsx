@@ -5,7 +5,7 @@ import { NotificationContext } from "./NotificationContext";
 
 function scheduleNotification(title: string, body: string, fireAt: Date): ReturnType<typeof setTimeout> | undefined {
   const delay = fireAt.getTime() - Date.now();
-  if (delay <= 0) return undefined;
+  if (delay <= 0 || delay > 2147483647) return undefined;
   return setTimeout(() => {
     if (Notification.permission === "granted") {
       new Notification(title, { body, icon: "/favicon.ico" });
