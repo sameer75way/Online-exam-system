@@ -59,8 +59,7 @@ export function useWebcamMonitor({
     try {
       let stream: MediaStream;
       try {
-        // Use ideal constraints instead of strict ones, and remove facingMode
-        // to support virtual cameras (like Camo, EpocCam) that don't specify facingMode.
+
         stream = await navigator.mediaDevices.getUserMedia({
           video: { 
             width: { ideal: 320 }, 
@@ -71,7 +70,7 @@ export function useWebcamMonitor({
       } catch (e) {
         console.warn("Retrying with minimal constraints...", e);
         
-        // If that fails, let's try enumerating devices to explicitly grab the first video input
+
         try {
           const devices = await navigator.mediaDevices.enumerateDevices();
           const videoDevices = devices.filter(d => d.kind === 'videoinput');
@@ -82,7 +81,7 @@ export function useWebcamMonitor({
                 audio: false
              });
           } else {
-             // Absolute fallback
+
              stream = await navigator.mediaDevices.getUserMedia({
                video: true,
                audio: false,

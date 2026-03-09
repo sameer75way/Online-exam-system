@@ -108,7 +108,7 @@ const features = [
 export default function LandingPage() {
   return (
     <Box>
-      {/* Hero Section */}
+
       <Container maxWidth="lg" sx={styles.heroSection}>
         <Stack alignItems="center">
           <Box
@@ -159,7 +159,7 @@ export default function LandingPage() {
         </Stack>
       </Container>
 
-      {/* Features Section */}
+
       <Box sx={styles.featuresSection}>
         <Container maxWidth="lg">
           <Box
@@ -195,7 +195,7 @@ export default function LandingPage() {
         </Container>
       </Box>
 
-      {/* Footer-ish CTA */}
+
       <Container maxWidth="md" sx={{ py: 15, textAlign: "center" }}>
         <Typography variant="h3" fontWeight={800} mb={3}>
           Ready to elevate your standards?

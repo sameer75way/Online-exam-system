@@ -78,7 +78,7 @@ export default function ExamPlayerPage() {
 
   const { notifyResult } = useNotifications();
   const submitExamRef = useRef<() => Promise<void>>(async () => {});
-
+  const isFinishedRef = useRef(false);
   
   const [lastSyncedAttemptId, setLastSyncedAttemptId] = useState<string | undefined>();
   
@@ -100,33 +100,36 @@ export default function ExamPlayerPage() {
 
   
   useEffect(() => {
-    if (!attemptId) return;
+    if (!attemptId || submitted) return;
 
     const handleVisibility = async () => {
-      
-      if (!document.hidden) return;
-
+      if (!document.hidden || isFinishedRef.current) return;
+      isFinishedRef.current = true;
       toast.error("🚫 Tab switch detected — auto-submitting exam!");
       await submitExamRef.current();
     };
 
     const handlePopState = async () => {
+      if (isFinishedRef.current) return;
+      isFinishedRef.current = true;
       toast.error("🚫 Navigation detected — auto-submitting exam!");
       await submitExamRef.current();
     };
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isFinishedRef.current) return;
       e.preventDefault();
       e.returnValue = "Leaving will auto-submit your exam. Are you sure?";
     };
 
     const handleFullscreenChange = async () => {
-      if (document.fullscreenElement) return; 
+      if (document.fullscreenElement || isFinishedRef.current) return; 
       toast.error("⚠️ Fullscreen exited — logging violation.");
       try {
         const result = await logViolation({ attemptId, type: "SCREEN_EXIT" }).unwrap();
         setViolationCount(result.violations);
         if (result.terminateExam) {
+          isFinishedRef.current = true;
           toast.error("Too many violations — exam will be auto-submitted.");
           await submitExamRef.current();
         } else {
@@ -149,7 +152,7 @@ export default function ExamPlayerPage() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
-  }, [attemptId, logViolation]);
+  }, [attemptId, submitted, logViolation]);
 
   const startExam = async () => {
     setStartError(null);
@@ -208,7 +211,8 @@ export default function ExamPlayerPage() {
   };
 
   const submitExam = useCallback(async () => {
-    if (!attemptId || submitted) return;
+    if (!attemptId || submitted || isFinishedRef.current) return;
+    isFinishedRef.current = true;
     setSubmitted(true);
     setSubmitOpen(false);
     try {

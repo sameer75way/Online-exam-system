@@ -3,19 +3,19 @@ import { createTheme } from "@mui/material/styles";
 export const theme = createTheme({
   palette: {
     primary: {
-      main: "#4F46E5", // Deep indigo
+      main: "#4F46E5",
       light: "#818CF8",
       dark: "#3730A3",
       contrastText: "#ffffff",
     },
     secondary: {
-      main: "#ed048b", // Cyberpunk pink/teal complementary
+      main: "#ed048b",
       light: "#f03b9b",
       dark: "#be0471",
       contrastText: "#ffffff",
     },
     background: {
-      default: "#F3F4F6", // Soft cool gray instead of raw white
+      default: "#F3F4F6",
       paper: "#FFFFFF",
     },
     text: {
@@ -40,12 +40,12 @@ export const theme = createTheme({
     h6: { fontWeight: 600 },
     button: {
       fontWeight: 600,
-      textTransform: "none", // Remove uppercase for modern feel
+      textTransform: "none",
     },
   },
 
   shape: {
-    borderRadius: 12, // Softer curves everywhere
+    borderRadius: 12,
   },
 
   components: {
@@ -69,7 +69,7 @@ export const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundImage: "none", // Remove default elevation overlay
+          backgroundImage: "none",
         },
         elevation1: {
           boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
