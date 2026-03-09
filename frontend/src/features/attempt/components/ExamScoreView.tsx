@@ -15,6 +15,7 @@ const styles = {
     background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
     color: "#fff",
     minWidth: 320,
+    mb: 2,
   },
   scoreMarksText: { opacity: 0.85 },
 };
