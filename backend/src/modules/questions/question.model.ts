@@ -52,6 +52,8 @@ const questionSchema = new Schema<IQuestion>(
   { timestamps: true }
 );
 
+questionSchema.index({ examId: 1 });
+
 const Question = mongoose.model<IQuestion>("Question", questionSchema);
 
 export default Question;

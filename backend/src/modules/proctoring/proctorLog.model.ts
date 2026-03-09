@@ -39,6 +39,9 @@ const proctorLogSchema = new Schema<ProctorLog>(
   }
 );
 
+proctorLogSchema.index({ attemptId: 1 });
+proctorLogSchema.index({ userId: 1 });
+
 const ProctorLogModel = mongoose.model("ProctorLog", proctorLogSchema);
 
 export default ProctorLogModel;

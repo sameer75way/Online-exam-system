@@ -55,6 +55,9 @@ const examSchema = new Schema<IExam>(
   { timestamps: true }
 );
 
+examSchema.index({ createdBy: 1 });
+examSchema.index({ startTime: -1, endTime: -1 });
+
 const Exam = mongoose.model<IExam>("Exam", examSchema);
 
 export default Exam;
