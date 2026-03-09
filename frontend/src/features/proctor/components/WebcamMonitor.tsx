@@ -4,6 +4,31 @@ import VideocamIcon from "@mui/icons-material/Videocam";
 import VideocamOffIcon from "@mui/icons-material/VideocamOff";
 import { useWebcamMonitor } from "../hooks/useWebcamMonitor";
 
+const styles = {
+  container: {
+    position: "fixed",
+    top: 80,
+    right: 20,
+    zIndex: 1300,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: 0.5,
+  },
+  chip: { fontWeight: 600, fontSize: "0.7rem" },
+  videoBox: (cameraReady: boolean) => ({
+    width: 160,
+    height: 120,
+    borderRadius: 2,
+    overflow: "hidden",
+    border: "2px solid",
+    borderColor: cameraReady ? "success.main" : "error.main",
+    backgroundColor: "black",
+    boxShadow: 4,
+  }),
+  video: { width: "100%", height: "100%", objectFit: "cover" } as React.CSSProperties,
+};
+
 interface WebcamMonitorProps {
   attemptId: string;
   enabled: boolean;
@@ -18,16 +43,7 @@ export default function WebcamMonitor({ attemptId, enabled }: WebcamMonitorProps
       <canvas ref={canvasRef} style={{ display: "none" }} />
       <Box
         ref={containerRef}
-        sx={{
-          position: "fixed",
-          top: 80,
-          right: 20,
-          zIndex: 1300,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
-          gap: 0.5,
-        }}
+        sx={styles.container}
       >
         <Tooltip title={cameraReady ? "Webcam is being monitored" : "Camera not active"}>
           <Chip
@@ -35,28 +51,19 @@ export default function WebcamMonitor({ attemptId, enabled }: WebcamMonitorProps
             label={cameraReady ? "Monitored" : "No Camera"}
             size="small"
             color={cameraReady ? "success" : "error"}
-            sx={{ fontWeight: 600, fontSize: "0.7rem" }}
+            sx={styles.chip}
           />
         </Tooltip>
 
         <Box
-          sx={{
-            width: 160,
-            height: 120,
-            borderRadius: 2,
-            overflow: "hidden",
-            border: "2px solid",
-            borderColor: cameraReady ? "success.main" : "error.main",
-            backgroundColor: "black",
-            boxShadow: 4,
-          }}
+          sx={styles.videoBox(cameraReady)}
         >
           <video
             ref={videoRef}
             autoPlay
             muted
             playsInline
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            style={styles.video}
           />
         </Box>
       </Box>

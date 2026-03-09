@@ -7,7 +7,34 @@ import { z } from "zod";
 import { Button, TextField, Stack, Typography } from "@mui/material";
 import toast from "react-hot-toast";
 
+import { Box, Paper } from "@mui/material";
+
 type RegisterInput = z.infer<typeof registerSchema>;
+
+const styles = {
+  container: {
+    minHeight: "calc(100vh - 80px)",
+    display: "flex",
+    alignItems: "center",
+  },
+  paper: {
+    p: { xs: 3, md: 5 },
+    borderRadius: 3,
+    width: "100%",
+    maxWidth: 480,
+    mx: "auto",
+    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.05)",
+    border: "1px solid rgba(255,255,255,0.5)",
+    backdropFilter: "blur(20px)",
+    background: "rgba(255, 255, 255, 0.9)",
+  },
+  headerBox: { mb: 4, textAlign: "center" as const },
+  title: { fontWeight: 800, mb: 1, color: "text.primary" },
+  subtitle: { color: "text.secondary" },
+  submitBtn: { py: 1.5, mt: 2, fontSize: "1rem" },
+  linkBox: { mt: 3, textAlign: "center" as const },
+  link: { color: "primary.main", textDecoration: "none", fontWeight: 600 }
+};
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -36,41 +63,67 @@ export default function RegisterPage() {
   };
 
   return (
-    <Stack spacing={3} maxWidth={400} mx="auto" mt={10}>
-      <Typography variant="h4">Register</Typography>
+    <Box sx={styles.container}>
+      <Paper elevation={0} sx={styles.paper}>
+        <Box sx={styles.headerBox}>
+          <Typography variant="h4" sx={styles.title}>
+            Create an Account
+          </Typography>
+          <Typography variant="body1" sx={styles.subtitle}>
+            Join ExamPro to start taking assessments.
+          </Typography>
+        </Box>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <Stack spacing={2}>
-          <TextField
-            label="Name"
-            {...register("name")}
-            error={!!errors.name}
-            helperText={errors.name?.message}
-          />
-          <TextField
-            label="Email"
-            {...register("email")}
-            error={!!errors.email}
-            helperText={errors.email?.message}
-          />
-          <TextField
-            label="Password"
-            type="password"
-            {...register("password")}
-            error={!!errors.password}
-            helperText={errors.password?.message}
-          />
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <Stack spacing={2.5}>
+            <TextField
+              label="Full Name"
+              variant="outlined"
+              fullWidth
+              {...register("name")}
+              error={!!errors.name}
+              helperText={errors.name?.message}
+            />
+            <TextField
+              label="Email Address"
+              variant="outlined"
+              fullWidth
+              {...register("email")}
+              error={!!errors.email}
+              helperText={errors.email?.message}
+            />
+            <TextField
+              label="Password"
+              type="password"
+              variant="outlined"
+              fullWidth
+              {...register("password")}
+              error={!!errors.password}
+              helperText={errors.password?.message}
+            />
 
-          <Button type="submit" variant="contained" disabled={isLoading}>
-            {isLoading ? "Registering..." : "Register"}
-          </Button>
-
-          <Stack direction="row" spacing={1} justifyContent="center">
-            <Typography variant="body2">Already have an account?</Typography>
-            <Link to="/login" style={{ fontSize: "0.875rem" }}>Login</Link>
+            <Button
+              type="submit"
+              variant="contained"
+              size="large"
+              fullWidth
+              disabled={isLoading}
+              sx={styles.submitBtn}
+            >
+              {isLoading ? "Creating account..." : "Get Started"}
+            </Button>
           </Stack>
-        </Stack>
-      </form>
-    </Stack>
+
+          <Box sx={styles.linkBox}>
+            <Typography variant="body2" color="text.secondary">
+              Already have an account?{" "}
+              <Link to="/login" style={styles.link as React.CSSProperties}>
+                Sign in
+              </Link>
+            </Typography>
+          </Box>
+        </form>
+      </Paper>
+    </Box>
   );
 }

@@ -6,22 +6,55 @@ import {
   Chip,
   CircularProgress,
   Box,
-  Divider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
 } from "@mui/material";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import StarIcon from "@mui/icons-material/Star";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-
 import {
   useGetExamsQuery,
   useDeleteExamMutation,
 } from "../api/examApi";
 
 import CreateExamForm from "../components/CreateExamForm";
-import { Link } from "react-router-dom";
+import ExamCard from "../components/ExamCard";
+import { useState } from "react";
 import { useAppSelector } from "../../../app/hooks";
 import { useGetMyAttemptsQuery } from "../../attempt/api/attemptApi";
+
+const styles = {
+  mainStack: { maxWidth: 900, mx: "auto", mt: 4 },
+  headerBox: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center" as const,
+    gap: 0.5,
+  },
+  headerTitle: { fontWeight: 800, letterSpacing: "-0.5px" },
+  headerSubtitle: { color: "text.secondary", fontSize: "0.95rem" },
+  roleChip: { fontWeight: 800, letterSpacing: "0.5px", borderRadius: 1.5, mt: 2 },
+  createExamPaper: {
+    p: { xs: 3, md: 4 },
+    borderRadius: 4,
+    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.05)",
+    border: "1px solid rgba(0,0,0,0.02)",
+    background: "rgba(255, 255, 255, 0.9)",
+    backdropFilter: "blur(20px)",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+  },
+  createExamTitle: { fontWeight: 800, mb: 3, letterSpacing: "-0.5px", textAlign: "center" as const },
+  emptyStatePaper: { 
+    p: 6, 
+    textAlign: "center" as const, 
+    borderRadius: 4,
+    background: "rgba(255, 255, 255, 0.6)",
+    border: "1px dashed rgba(0,0,0,0.1)",
+  },
+};
 
 export default function ExamListPage() {
   const { data, isLoading, isError } = useGetExamsQuery();
@@ -31,49 +64,44 @@ export default function ExamListPage() {
 
   const { data: myAttemptsData } = useGetMyAttemptsQuery();
   const attemptedExamIds = new Set(
-    (myAttemptsData?.attempts ?? []).map((a) =>
-      typeof a.examId === "string" ? a.examId : (a.examId as { _id: string })?._id
+    (myAttemptsData?.attempts ?? []).map((attempt) =>
+      typeof attempt.examId === "string" ? attempt.examId : (attempt.examId as { _id: string })?._id
     )
   );
 
   const [deleteExam] = useDeleteExamMutation();
+  const [examToDelete, setExamToDelete] = useState<string | null>(null);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this exam?")) return;
-    await deleteExam(id);
+  const confirmDelete = async () => {
+    if (!examToDelete) return;
+    await deleteExam(examToDelete);
+    setExamToDelete(null);
   };
 
   return (
-    <Stack spacing={4} mt={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Box>
-          <Typography variant="h4" fontWeight={700}>
-            Exams
+    <Stack spacing={4} sx={styles.mainStack}>
+      <Stack direction="column" justifyContent="center" alignItems="center">
+        <Box sx={styles.headerBox}>
+          <Typography variant="h4" sx={styles.headerTitle}>
+            Exams Database
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {isAdmin ? "Create and manage your exams" : "Browse available exams"}
+          <Typography variant="body1" sx={styles.headerSubtitle}>
+            {isAdmin ? "Create, structure, and manage the system's active exams." : "Browse available assessments and build your credentials."}
           </Typography>
         </Box>
         <Chip
-          label={isAdmin ? "Admin" : "Student"}
+          label={isAdmin ? "ADMIN" : "STUDENT"}
           color={isAdmin ? "primary" : "default"}
-          variant="outlined"
+          variant={isAdmin ? "filled" : "outlined"}
           size="small"
+          sx={styles.roleChip}
         />
       </Stack>
 
       {isAdmin && (
-        <Paper
-          sx={{
-            p: 3,
-            borderRadius: 3,
-            border: "1px solid",
-            borderColor: "primary.light",
-            background: "rgba(102,126,234,0.04)",
-          }}
-        >
-          <Typography variant="h6" fontWeight={600} mb={2}>
-            Create New Exam
+        <Paper elevation={0} sx={styles.createExamPaper}>
+          <Typography variant="h5" sx={styles.createExamTitle}>
+            Configure New Exam
           </Typography>
           <CreateExamForm />
         </Paper>
@@ -90,153 +118,42 @@ export default function ExamListPage() {
       )}
 
       {!isLoading && exams.length === 0 && (
-        <Paper sx={{ p: 4, textAlign: "center", borderRadius: 3 }}>
-          <Typography color="text.secondary">No exams available yet.</Typography>
+        <Paper elevation={0} sx={styles.emptyStatePaper}>
+          <Typography variant="h6" color="text.secondary" fontWeight={600}>
+            No active exams available to browse right now.
+          </Typography>
         </Paper>
       )}
 
       <Stack spacing={2}>
         {exams.map((exam) => (
-          <Paper
+          <ExamCard
             key={exam._id}
-            sx={{
-              p: 3,
-              borderRadius: 3,
-              boxShadow: 2,
-              transition: "all 0.2s ease",
-              "&:hover": { boxShadow: 5, transform: "translateY(-2px)" },
-            }}
-          >
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-              <Box flex={1} mr={2}>
-                <Typography variant="h6" fontWeight={700} mb={0.5}>
-                  {exam.title}
-                </Typography>
-                {exam.description && (
-                  <Typography variant="body2" color="text.secondary" mb={1.5}>
-                    {exam.description}
-                  </Typography>
-                )}
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  <Chip
-                    icon={<AccessTimeIcon fontSize="small" />}
-                    label={`${exam.duration} min`}
-                    size="small"
-                    variant="outlined"
-                    color="primary"
-                  />
-                  <Chip
-                    icon={<StarIcon fontSize="small" />}
-                    label={`${exam.totalMarks} marks`}
-                    size="small"
-                    variant="outlined"
-                    color="secondary"
-                  />
-                  {isAdmin && (
-                    <Chip
-                      label={
-                        exam.isReady
-                          ? `Ready (${exam.questionCount} Qs)`
-                          : exam.questionCount === 0
-                          ? "No Questions!"
-                          : `Marks: ${exam.marksUsed ?? 0}/${exam.totalMarks}`
-                      }
-                      size="small"
-                      variant="outlined"
-                      color={exam.isReady ? "success" : "error"}
-                    />
-                  )}
-                </Stack>
-              </Box>
-
-              <Stack direction="row" spacing={1} flexShrink={0} flexWrap="wrap" justifyContent="flex-end">
-                {isAdmin && (
-                  <>
-                    <Button
-                      component={Link}
-                      to={`/questions/${exam._id}`}
-                      variant="outlined"
-                      size="small"
-                      sx={{ borderRadius: 2 }}
-                    >
-                      Questions
-                    </Button>
-                    <Button
-                      component={Link}
-                      to={`/admin/exams/${exam._id}/attempts`}
-                      variant="outlined"
-                      color="secondary"
-                      size="small"
-                      sx={{ borderRadius: 2 }}
-                    >
-                      Attempts
-                    </Button>
-                  </>
-                )}
-
-                <Button
-                  component={Link}
-                  to={`/leaderboard/${exam._id}`}
-                  variant="outlined"
-                  color="warning"
-                  size="small"
-                  startIcon={<EmojiEventsIcon />}
-                  sx={{ borderRadius: 2 }}
-                >
-                  Leaderboard
-                </Button>
-
-                {!isAdmin && attemptedExamIds.has(exam._id) && (
-                  <Chip
-                    icon={<CheckCircleIcon />}
-                    label="Attempted"
-                    color="success"
-                    size="small"
-                    variant="outlined"
-                    sx={{ fontWeight: 700 }}
-                  />
-                )}
-
-                <Button
-                  component={Link}
-                  to={`/exam/${exam._id}`}
-                  variant={!isAdmin && attemptedExamIds.has(exam._id) ? "outlined" : "contained"}
-                  color={!isAdmin && attemptedExamIds.has(exam._id) ? "success" : "primary"}
-                  size="small"
-                  disabled={false}
-                  sx={{ borderRadius: 2 }}
-                >
-                  {isAdmin ? "Preview" : attemptedExamIds.has(exam._id) ? "View Exam" : "Start Exam"}
-                </Button>
-
-                {isAdmin && (
-                  <>
-                    <Divider orientation="vertical" flexItem />
-                    <Button
-                      component={Link}
-                      to={`/admin/exams/edit/${exam._id}`}
-                      variant="outlined"
-                      size="small"
-                      sx={{ borderRadius: 2 }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      color="error"
-                      variant="outlined"
-                      size="small"
-                      onClick={() => handleDelete(exam._id)}
-                      sx={{ borderRadius: 2 }}
-                    >
-                      Delete
-                    </Button>
-                  </>
-                )}
-              </Stack>
-            </Stack>
-          </Paper>
+            exam={exam}
+            isAdmin={isAdmin}
+            hasAttempted={attemptedExamIds.has(exam._id)}
+            onDeleteClick={setExamToDelete}
+          />
         ))}
       </Stack>
+
+      <Dialog
+        open={Boolean(examToDelete)}
+        onClose={() => setExamToDelete(null)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this exam? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setExamToDelete(null)}>Cancel</Button>
+          <Button onClick={confirmDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

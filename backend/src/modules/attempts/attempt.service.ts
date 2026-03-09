@@ -1,8 +1,8 @@
-import Attempt from "../../database/models/attempt.model";
-import Question from "../../database/models/question.model";
+import Attempt from "./attempt.model";
+import Question from "../questions/question.model";
 import mongoose from "mongoose";
 import { ApiError } from "../../utils/apiError";
-import Exam from "../../database/models/exam.model";
+import Exam from "../exams/exam.model";
 
 export const startAttemptService = async (
   examId: string,
@@ -30,7 +30,7 @@ export const startAttemptService = async (
     throw new ApiError(400, "This exam has no questions yet. Please contact the administrator.");
   }
 
-  const totalQuestionMarks = questions.reduce((sum, q) => sum + q.marks, 0);
+  const totalQuestionMarks = questions.reduce((sum: number, q) => sum + q.marks, 0);
 
   if (totalQuestionMarks !== exam.totalMarks) {
     throw new ApiError(

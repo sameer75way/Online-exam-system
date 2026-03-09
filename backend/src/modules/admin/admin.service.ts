@@ -1,6 +1,6 @@
-import Exam from "../../database/models/exam.model";
-import Attempt from "../../database/models/attempt.model";
-import User from "../../database/models/user.model";
+import Exam from "../exams/exam.model";
+import Attempt from "../attempts/attempt.model";
+import User from "../auth/user.model";
 
 interface PopulatedUser {
   _id: string;
@@ -29,7 +29,7 @@ export const getAdminAnalyticsService = async () => {
 
   const averageScore =
     attempts.length > 0
-      ? attempts.reduce((sum, a) => sum + (a.score ?? 0), 0) /
+      ? attempts.reduce((sum, attempt) => sum + (attempt.score ?? 0), 0) /
         attempts.length
       : 0;
 
@@ -66,14 +66,14 @@ export const getAdminAnalyticsService = async () => {
   };
 };
 
-import ProctorLogModel from "../../database/models/proctorLog.model";
+import ProctorLogModel from "../proctoring/proctorLog.model";
 
 export const getExamAttemptsAdminService = async (examId: string) => {
   const attempts = await Attempt.find({ examId })
     .populate("userId", "name email")
     .sort({ submittedAt: -1, startedAt: -1 });
 
-  const attemptIds = attempts.map((a) => a._id);
+  const attemptIds = attempts.map((attempt) => attempt._id);
   const proctorLogs = await ProctorLogModel.find({ attemptId: { $in: attemptIds } });
 
   const logsByAttemptId = proctorLogs.reduce((acc, log) => {
@@ -83,19 +83,19 @@ export const getExamAttemptsAdminService = async (examId: string) => {
     return acc;
   }, {} as Record<string, typeof proctorLogs>);
 
-  return attempts.map((a) => {
-    const user = a.userId as PopulatedUser & { email: string };
-    const logs = logsByAttemptId[a._id.toString()] || [];
+  return attempts.map((attempt) => {
+    const user = attempt.userId as PopulatedUser & { email: string };
+    const logs = logsByAttemptId[attempt._id.toString()] || [];
     return {
-      attemptId: a._id,
+      attemptId: attempt._id,
       user: {
         _id: user._id,
         name: user.name,
         email: user.email,
       },
-      score: a.score,
-      startedAt: a.startedAt,
-      submittedAt: a.submittedAt,
+      score: attempt.score,
+      startedAt: attempt.startedAt,
+      submittedAt: attempt.submittedAt,
       violations: logs.length,
       proctorLogs: logs,
     };

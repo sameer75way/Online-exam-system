@@ -1,5 +1,5 @@
-import Question from "../../database/models/question.model";
-import Exam from "../../database/models/exam.model";
+import Question from "./question.model";
+import Exam from "../exams/exam.model";
 
 import { ApiError } from "../../utils/apiError";
 
@@ -30,7 +30,7 @@ export const createQuestionService = async (
   }
 
   const existingQuestions = await Question.find({ examId: data.examId });
-  const usedMarks = existingQuestions.reduce((sum, q) => sum + q.marks, 0);
+  const usedMarks = existingQuestions.reduce((sum: number, q) => sum + q.marks, 0);
 
   if (usedMarks + data.marks > exam.totalMarks) {
     throw new ApiError(

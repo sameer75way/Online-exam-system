@@ -4,7 +4,7 @@
   import cookieParser from "cookie-parser";
 
   import { env } from "./config/env";
-  import { connectDatabase } from "./config/database";
+  import { connectDatabase } from "./database";
   import mongoSanitize from "express-mongo-sanitize";
   import routes from "./routes";
   import { seedSuperAdmin } from "./database/seed/superAdmin";

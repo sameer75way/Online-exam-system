@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useState, RefObject } from "react";
+import { useEffect, useRef, useState, RefObject, useCallback } from "react";
 import { useLogViolationMutation, useUploadSnapshotMutation } from "../api/proctorApi";
 
 const SNAPSHOT_INTERVAL_MS = 30_000;
@@ -13,6 +13,8 @@ interface UseWebcamMonitorReturn {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   cameraReady: boolean;
   cameraBlocked: boolean;
+  cameraError: string | null;
+  retry: () => Promise<void>;
 }
 
 export function useWebcamMonitor({
@@ -26,6 +28,7 @@ export function useWebcamMonitor({
 
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraBlocked, setCameraBlocked] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
   const [logViolation] = useLogViolationMutation();
   const [uploadSnapshot] = useUploadSnapshotMutation();
@@ -51,12 +54,49 @@ export function useWebcamMonitor({
   }, [attemptId, uploadSnapshot]);
 
   const startCamera = useCallback(async () => {
-    if (!enabled || !attemptId) return;
+    if (!enabled) return;
+    setCameraError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 320, height: 240, facingMode: "user" },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        // Use ideal constraints instead of strict ones, and remove facingMode
+        // to support virtual cameras (like Camo, EpocCam) that don't specify facingMode.
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { 
+            width: { ideal: 320 }, 
+            height: { ideal: 240 } 
+          },
+          audio: false,
+        });
+      } catch (e) {
+        console.warn("Retrying with minimal constraints...", e);
+        
+        // If that fails, let's try enumerating devices to explicitly grab the first video input
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const videoDevices = devices.filter(d => d.kind === 'videoinput');
+          
+          if (videoDevices.length > 0) {
+             stream = await navigator.mediaDevices.getUserMedia({
+                video: { deviceId: { exact: videoDevices[0].deviceId } },
+                audio: false
+             });
+          } else {
+             // Absolute fallback
+             stream = await navigator.mediaDevices.getUserMedia({
+               video: true,
+               audio: false,
+             });
+          }
+        } catch (enumerationError) {
+             console.warn("Enumeration fallback failed", enumerationError);
+             stream = await navigator.mediaDevices.getUserMedia({
+               video: true,
+               audio: false,
+             });
+        }
+      }
+
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -64,16 +104,35 @@ export function useWebcamMonitor({
       }
       setCameraReady(true);
       setCameraBlocked(false);
-      intervalRef.current = setInterval(captureSnapshot, SNAPSHOT_INTERVAL_MS);
+      setCameraError(null);
+      
+      if (attemptId) {
+        intervalRef.current = setInterval(captureSnapshot, SNAPSHOT_INTERVAL_MS);
+      }
     } catch (err) {
-      const isDenied =
-        err instanceof DOMException &&
-        (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+      console.error("Webcam access error:", err);
+      let errorMsg = "Failed to access camera.";
+      const blocked = true;
 
-      setCameraBlocked(true);
+      if (err instanceof DOMException) {
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+          errorMsg = "Camera access was denied. Please check your browser's site permissions.";
+        } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+          errorMsg = "No camera found on this device.";
+        } else if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+          errorMsg = "Camera hardware is already in use by another application.";
+        } else if (err.name === "OverconstrainedError") {
+          errorMsg = "Camera hardware does not support the required resolution.";
+        } else if (err.name === "SecurityError") {
+          errorMsg = "Webcam access is restricted (check if you are on HTTPS).";
+        }
+      }
+
+      setCameraBlocked(blocked);
       setCameraReady(false);
+      setCameraError(errorMsg);
 
-      if (isDenied) {
+      if (blocked && attemptId) {
         try {
           await logViolation({ attemptId, type: "WEBCAM_MISSING" });
         } catch (err) {
@@ -97,7 +156,7 @@ export function useWebcamMonitor({
 
   useEffect(() => {
     let active = true;
-    if (enabled && attemptId && active) {
+    if (enabled && active) {
       setTimeout(() => {
         if (active) void startCamera();
       }, 0);
@@ -108,5 +167,5 @@ export function useWebcamMonitor({
     };
   }, [enabled, attemptId, startCamera, stopCamera]);
 
-  return { videoRef, canvasRef, cameraReady, cameraBlocked };
+  return { videoRef, canvasRef, cameraReady, cameraBlocked, cameraError, retry: startCamera };
 }

@@ -1,4 +1,4 @@
-import Attempt from "../../database/models/attempt.model";
+import Attempt from "../attempts/attempt.model";
 import { ApiError } from "../../utils/apiError";
 
 interface PopulatedExam {
@@ -22,15 +22,15 @@ export const getUserResultsService = async (userId: string) => {
     .populate<{ examId: PopulatedExam }>("examId")
     .sort({ submittedAt: -1 });
 
-  return attempts.map((a) => {
-    const exam = a.examId as PopulatedExam | null;
+  return attempts.map((attempt) => {
+    const exam = attempt.examId as PopulatedExam | null;
     return {
-      attemptId: a._id,
+      attemptId: attempt._id,
       examId: exam?._id ?? "deleted",
       examTitle: exam?.title ?? "Deleted Exam",
-      score: a.score ?? 0,
+      score: attempt.score ?? 0,
       totalMarks: exam?.totalMarks ?? 0,
-      submittedAt: a.submittedAt,
+      submittedAt: attempt.submittedAt,
     };
   });
 };
@@ -44,22 +44,22 @@ export const getResultByAttemptService = async (attemptId: string) => {
     throw new ApiError(404, "Attempt not found");
   }
 
-  const answers = attempt.answers.map((a) => {
-    const q = a.questionId as PopulatedQuestion | null;
-    const isCorrect = Boolean(q && a.selectedAnswer && a.selectedAnswer === q.correctAnswer);
+  const answers = attempt.answers.map((answer) => {
+    const question = answer.questionId as PopulatedQuestion | null;
+    const isCorrect = Boolean(question && answer.selectedAnswer && answer.selectedAnswer === question.correctAnswer);
     return {
-      questionId: q?._id ?? a.questionId,
-      question: q?.question ?? "Deleted Question",
-      selectedAnswer: a.selectedAnswer ?? null,
-      correctAnswer: q?.correctAnswer ?? "Unknown",
+      questionId: question?._id ?? answer.questionId,
+      question: question?.question ?? "Deleted Question",
+      selectedAnswer: answer.selectedAnswer ?? null,
+      correctAnswer: question?.correctAnswer ?? "Unknown",
       isCorrect,
-      marks: q?.marks ?? 0,
+      marks: question?.marks ?? 0,
     };
   });
 
-  const correct = answers.filter((a) => a.isCorrect).length;
-  const incorrect = answers.filter((a) => !a.isCorrect && a.selectedAnswer !== null).length;
-  const unanswered = answers.filter((a) => a.selectedAnswer === null).length;
+  const correct = answers.filter((answer) => answer.isCorrect).length;
+  const incorrect = answers.filter((answer) => !answer.isCorrect && answer.selectedAnswer !== null).length;
+  const unanswered = answers.filter((answer) => answer.selectedAnswer === null).length;
   const accuracy = answers.length > 0 ? Math.round((correct / answers.length) * 100) : 0;
 
   const exam = attempt.examId as PopulatedExam | null;

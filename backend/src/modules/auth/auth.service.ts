@@ -1,4 +1,4 @@
-import User from "../../database/models/user.model";
+import User from "./user.model";
 import { ApiError } from "../../utils/apiError";
 
 import { hashPassword, comparePassword } from "../../utils/hash";

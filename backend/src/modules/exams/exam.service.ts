@@ -1,5 +1,5 @@
-import Exam from "../../database/models/exam.model";
-import Question from "../../database/models/question.model";
+import Exam from "./exam.model";
+import Question from "../questions/question.model";
 import { ApiError } from "../../utils/apiError";
 
 import { CreateExamInput } from "./exam.types";
@@ -26,7 +26,7 @@ export const getExamsService = async () => {
   const enriched = await Promise.all(
     exams.map(async (exam) => {
       const questions = await Question.find({ examId: exam._id });
-      const marksUsed = questions.reduce((sum, q) => sum + q.marks, 0);
+      const marksUsed = questions.reduce((sum, question) => sum + question.marks, 0);
       return {
         ...exam.toObject(),
         questionCount: questions.length,
@@ -49,8 +49,8 @@ export const getExamByIdService = async (examId: string) => {
   return exam;
 };
 
-import ProctorLogModel from "../../database/models/proctorLog.model";
-import Attempt from "../../database/models/attempt.model";
+import ProctorLogModel from "../proctoring/proctorLog.model";
+import Attempt from "../attempts/attempt.model";
 
 export const deleteExamService = async (examId: string) => {
   const exam = await Exam.findByIdAndDelete(examId);
@@ -60,7 +60,7 @@ export const deleteExamService = async (examId: string) => {
   }
 
   const attempts = await Attempt.find({ examId });
-  const attemptIds = attempts.map(a => a._id);
+  const attemptIds = attempts.map(attempt => attempt._id);
 
   if (attemptIds.length > 0) {
     await ProctorLogModel.deleteMany({ attemptId: { $in: attemptIds } });

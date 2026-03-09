@@ -1,5 +1,16 @@
 import { Button, Stack, Tooltip } from "@mui/material";
 
+const styles = {
+  btn: {
+    minWidth: 40,
+    width: 40,
+    height: 40,
+    borderRadius: 1.5,
+    p: 0,
+    fontWeight: 700,
+  }
+};
+
 interface Props {
   total: number;
   current: number;
@@ -54,14 +65,7 @@ export default function QuestionNavigator({
               variant={variant}
               color={color}
               onClick={() => setCurrent(i)}
-              sx={{
-                minWidth: 40,
-                width: 40,
-                height: 40,
-                borderRadius: 1.5,
-                p: 0,
-                fontWeight: 700,
-              }}
+              sx={styles.btn}
             >
               {i + 1}
             </Button>

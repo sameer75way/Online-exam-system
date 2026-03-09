@@ -4,6 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
 import { useCreateExamMutation } from "../api/examApi";
+import { useNavigate } from "react-router-dom";
+
+const styles = {
+  submitBtn: { alignSelf: "flex-start", px: 4, py: 1.5, borderRadius: 2, fontWeight: 700, fontSize: "1rem" }
+};
 
 const formSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -21,6 +26,7 @@ type FormInput = z.infer<typeof formSchema>;
 
 export default function CreateExamForm() {
   const [createExam, { isLoading }] = useCreateExamMutation();
+  const navigate = useNavigate();
 
   const {
     register,
@@ -40,9 +46,10 @@ export default function CreateExamForm() {
     };
 
     try {
-      await createExam(payload).unwrap();
+      const res = await createExam(payload).unwrap();
       reset({ duration: 30, totalMarks: 100 });
       toast.success("Exam created successfully!");
+      navigate(`/questions/${res.exam._id}`);
     } catch (err) {
       const msg =
         err && typeof err === "object" && "data" in err
@@ -54,7 +61,7 @@ export default function CreateExamForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Stack spacing={2} maxWidth={480}>
+      <Stack spacing={2.5} maxWidth={600}>
         <TextField
           label="Title"
           {...register("title")}
@@ -115,7 +122,7 @@ export default function CreateExamForm() {
           type="submit"
           variant="contained"
           disabled={isLoading}
-          sx={{ alignSelf: "flex-start", px: 4, py: 1.2, borderRadius: 2, fontWeight: 600 }}
+          sx={styles.submitBtn}
         >
           {isLoading ? "Creating..." : "Create Exam"}
         </Button>

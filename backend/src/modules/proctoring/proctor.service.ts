@@ -1,5 +1,5 @@
-import ProctorLog from "../../database/models/proctorLog.model";
-import Attempt from "../../database/models/attempt.model";
+import ProctorLog from "./proctorLog.model";
+import Attempt from "../attempts/attempt.model";
 import { ApiError } from "../../utils/apiError";
 
 export const logViolationService = async (

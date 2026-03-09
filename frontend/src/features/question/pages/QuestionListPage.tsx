@@ -1,7 +1,8 @@
-import { Stack, Typography, Paper, Button, Chip, Box, CircularProgress } from "@mui/material";
+import { Stack, Typography, Paper, Button, Chip, Box, CircularProgress, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from "@mui/material";
 import QuizIcon from "@mui/icons-material/Quiz";
-
-import { useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 import {
   useGetQuestionsByExamQuery,
@@ -9,6 +10,7 @@ import {
 } from "../api/questionApi";
 
 import CreateQuestionForm from "../components/CreateQuestionForm";
+import QuestionListItem from "../components/QuestionListItem";
 import { useAppSelector } from "../../../app/hooks";
 
 export default function QuestionListPage() {
@@ -18,14 +20,42 @@ export default function QuestionListPage() {
 
   const { data, isLoading } = useGetQuestionsByExamQuery(examId!);
   const [deleteQuestion] = useDeleteQuestionMutation();
+  const [questionToDelete, setQuestionToDelete] = useState<string | null>(null);
+
+  const confirmDelete = async () => {
+    if (!questionToDelete) return;
+    await deleteQuestion(questionToDelete);
+    setQuestionToDelete(null);
+  };
 
   const questions = data?.questions ?? [];
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAdmin && !isLoading && questions.length === 0) {
+      const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+        e.preventDefault();
+        e.returnValue = "You must add at least one question before leaving.";
+      };
+      window.addEventListener("beforeunload", handleBeforeUnload);
+      return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    }
+  }, [isAdmin, isLoading, questions.length]);
+
+  const handleFinish = () => {
+    if (questions.length === 0) {
+      toast.error("You must add at least one question to complete setup.");
+      return;
+    }
+    toast.success("Exam setup completed successfully!");
+    navigate("/exams");
+  };
 
   return (
-    <Stack spacing={4} mt={2}>
+    <Stack spacing={4} sx={{ maxWidth: 900, mx: "auto", mt: 4 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Box>
-          <Typography variant="h4" fontWeight={700}>
+          <Typography variant="h4" fontWeight={800} letterSpacing="-0.5px">
             Questions
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -34,12 +64,24 @@ export default function QuestionListPage() {
               : `${questions.length} questions in this exam`}
           </Typography>
         </Box>
-        <Chip
-          icon={<QuizIcon fontSize="small" />}
-          label={`${questions.length} Questions`}
-          color="primary"
-          variant="outlined"
-        />
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Chip
+            icon={<QuizIcon fontSize="small" />}
+            label={`${questions.length} Questions`}
+            color="primary"
+            variant="outlined"
+          />
+          {isAdmin && (
+            <Button
+              variant="contained"
+              color={questions.length > 0 ? "success" : "inherit"}
+              onClick={handleFinish}
+              sx={{ borderRadius: 2, fontWeight: 700 }}
+            >
+              Finish Setup
+            </Button>
+          )}
+        </Stack>
       </Stack>
 
       {isAdmin && (
@@ -74,76 +116,34 @@ export default function QuestionListPage() {
       )}
 
       <Stack spacing={2}>
-        {questions.map((q, index) => (
-          <Paper
-            key={q._id}
-            sx={{
-              p: 3,
-              borderRadius: 3,
-              boxShadow: 1,
-              borderLeft: "4px solid",
-              borderColor: "secondary.main",
-              transition: "all 0.2s ease",
-              "&:hover": { boxShadow: 4 },
-            }}
-          >
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-              <Box flex={1} mr={2}>
-                <Stack direction="row" alignItems="center" spacing={1} mb={1}>
-                  <Chip
-                    label={`Q${index + 1}`}
-                    size="small"
-                    color="secondary"
-                    sx={{ fontWeight: 700, minWidth: 40 }}
-                  />
-                  <Chip
-                    label={q.type}
-                    size="small"
-                    variant="outlined"
-                    color={q.type === "MCQ" ? "primary" : "default"}
-                  />
-                  <Chip
-                    label={`${q.marks} mark${q.marks !== 1 ? "s" : ""}`}
-                    size="small"
-                    variant="outlined"
-                  />
-                </Stack>
-
-                <Typography fontWeight={600} mb={q.options?.length ? 1 : 0}>
-                  {q.question}
-                </Typography>
-
-                {q.options && q.options.length > 0 && (
-                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                    {q.options.map((opt) => (
-                      <Chip
-                        key={opt}
-                        label={opt}
-                        size="small"
-                        variant="outlined"
-                        color={isAdmin && opt === q.correctAnswer ? "success" : "default"}
-                        sx={isAdmin && opt === q.correctAnswer ? { fontWeight: 700 } : {}}
-                      />
-                    ))}
-                  </Stack>
-                )}
-              </Box>
-
-              {isAdmin && (
-                <Button
-                  color="error"
-                  variant="outlined"
-                  size="small"
-                  onClick={() => deleteQuestion(q._id)}
-                  sx={{ borderRadius: 2, flexShrink: 0 }}
-                >
-                  Delete
-                </Button>
-              )}
-            </Stack>
-          </Paper>
+        {questions.map((question, index) => (
+          <QuestionListItem
+            key={question._id}
+            question={question}
+            index={index}
+            isAdmin={isAdmin}
+            onDelete={setQuestionToDelete}
+          />
         ))}
       </Stack>
+
+      <Dialog
+        open={Boolean(questionToDelete)}
+        onClose={() => setQuestionToDelete(null)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this question? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setQuestionToDelete(null)}>Cancel</Button>
+          <Button onClick={confirmDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }

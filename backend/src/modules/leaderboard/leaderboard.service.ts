@@ -1,4 +1,4 @@
-import Attempt from "../../database/models/attempt.model";
+import Attempt from "../attempts/attempt.model";
 
 export const getLeaderboardService = async (examId: string) => {
   const attempts = await Attempt.find({
@@ -9,8 +9,9 @@ export const getLeaderboardService = async (examId: string) => {
     .sort({ score: -1, submittedAt: 1 })
     .limit(50);
 
-  const leaderboard = attempts.map((a, index) => {
-    const user = a.userId as {
+  const leaderboard = attempts.map((a, index: number) => {
+    const attemptData = a.toObject();
+    const user = attemptData.userId as {
       _id: string;
       name: string;
       email: string;

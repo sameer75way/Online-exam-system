@@ -1,6 +1,21 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Chip } from "@mui/material";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
+
+
+const styles = {
+  chip: (isUrgent: boolean) => ({
+    fontWeight: 700,
+    fontSize: "0.95rem",
+    px: 1,
+    animation: isUrgent ? "pulse 1s infinite" : "none",
+    "@keyframes pulse": {
+      "0%": { opacity: 1 },
+      "50%": { opacity: 0.6 },
+      "100%": { opacity: 1 },
+    },
+  })
+};
 
 interface TimerProps {
   duration: number; 
@@ -9,14 +24,14 @@ interface TimerProps {
 }
 
 export default function Timer({ duration, startedAt, onExpire }: TimerProps) {
-  const calculateRemaining = useCallback(() => {
+  const calculateRemaining = () => {
     if (!startedAt) return duration * 60;
     const start = new Date(startedAt).getTime();
     const now = Date.now();
     const elapsed = Math.floor((now - start) / 1000);
     const total = duration * 60;
     return Math.max(total - elapsed, 0);
-  }, [duration, startedAt]);
+  };
 
   const [timeLeft, setTimeLeft] = useState(calculateRemaining);
   const [prevStartedAt, setPrevStartedAt] = useState(startedAt);
@@ -59,17 +74,7 @@ export default function Timer({ duration, startedAt, onExpire }: TimerProps) {
       label={`${minutes}:${seconds.toString().padStart(2, "0")}`}
       color={isUrgent ? "error" : "primary"}
       variant={isUrgent ? "filled" : "outlined"}
-      sx={{
-        fontWeight: 700,
-        fontSize: "0.95rem",
-        px: 1,
-        animation: isUrgent ? "pulse 1s infinite" : "none",
-        "@keyframes pulse": {
-          "0%": { opacity: 1 },
-          "50%": { opacity: 0.6 },
-          "100%": { opacity: 1 },
-        },
-      }}
+      sx={styles.chip(isUrgent)}
     />
   );
 }
