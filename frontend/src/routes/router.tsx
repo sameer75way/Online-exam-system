@@ -34,7 +34,9 @@ export const router = createBrowserRouter([
         index: true,
         element: (
           <LazyWrapper>
-            <LandingPage />
+            <PublicRoute>
+              <LandingPage />
+            </PublicRoute>
           </LazyWrapper>
         ),
       },

@@ -1,5 +1,7 @@
 import { baseApi } from "../../../api/baseApi";
 import type { AuthUser } from "../../../types/auth.types";
+import type { RootState } from "../../../app/store";
+import { setCredentials } from "../authSlice";
 
 export type { AuthUser };
 
@@ -52,6 +54,17 @@ export const authApi = baseApi.injectEndpoints({
       query: () => ({
         url: "/auth/me",
       }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled, getState }) {
+        try {
+          const { data: user } = await queryFulfilled;
+          const token = (getState() as RootState).auth.accessToken;
+          if (token) {
+            dispatch(setCredentials({ accessToken: token, user }));
+          }
+        } catch {
+          // baseQuery handles 401 out automatically
+        }
+      },
     }),
 
     logout: builder.mutation<void, void>({
